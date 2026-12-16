@@ -35,6 +35,8 @@
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
+        html { min-height: 100%; }
+
         body {
             font-family: 'Inter', sans-serif;
             background: var(--gray-lighter);
@@ -205,7 +207,7 @@
             border-radius: 8px;
         }
 
-        .app-layout { display: none; min-height: 100vh; }
+        .app-layout { display: none; min-height: 100vh; width: 100%; }
         .app-layout.active { display: flex; }
 
         .sidebar {
@@ -215,6 +217,8 @@
             position: fixed;
             top: 0; left: 0;
             height: 100vh;
+            display: flex;
+            flex-direction: column;
             z-index: 100;
             transition: var(--transition);
             overflow-y: auto;
@@ -331,7 +335,7 @@
 
         .logout-btn:hover { background: rgba(239, 68, 68, 0.3); }
 
-        .main-content { margin-left: 280px; flex: 1; min-height: 100vh; }
+        .main-content { margin-left: 280px; flex: 1; min-width: 0; min-height: 100vh; }
 
         .topbar {
             background: white;
@@ -385,6 +389,53 @@
             display: flex; align-items: center; justify-content: center;
             font-weight: 700;
         }
+
+        .notification-wrap { position: relative; }
+        .notification-panel {
+            display: none;
+            position: absolute;
+            top: calc(100% + 12px);
+            right: 0;
+            width: min(380px, calc(100vw - 32px));
+            max-height: 440px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid var(--gray-light);
+            border-radius: 12px;
+            box-shadow: var(--shadow-xl);
+            z-index: 120;
+        }
+        .notification-panel.active { display: block; animation: fadeIn .18s ease-out; }
+        .notification-panel-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 18px; border-bottom: 1px solid var(--gray-light);
+        }
+        .notification-panel-header strong { font-size: 14px; }
+        .notification-panel-header span { font-size: 11px; color: var(--gray); }
+        .notification-list { padding: 4px 0; }
+        .notification-item {
+            display: flex; gap: 12px; padding: 12px 16px;
+            border-bottom: 1px solid var(--gray-lighter);
+        }
+        .notification-item:last-child { border-bottom: 0; }
+        .notification-item-icon {
+            width: 34px; height: 34px; flex: 0 0 34px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 9px; background: rgba(99,102,241,.1); color: var(--primary);
+        }
+        .notification-item-content { min-width: 0; flex: 1; }
+        .notification-item-content strong {
+            display: block; font-size: 12px; color: var(--dark); margin-bottom: 3px;
+        }
+        .notification-item-content p {
+            font-size: 11px; color: var(--gray); line-height: 1.45; overflow-wrap: anywhere;
+        }
+        .notification-item-content small {
+            display: block; font-size: 10px; color: #94a3b8; margin-top: 5px;
+        }
+        .notification-empty { padding: 30px 18px; text-align: center; color: var(--gray); }
+        .notification-empty i { display: block; font-size: 28px; margin-bottom: 9px; opacity: .45; }
+        .notification-empty p { font-size: 12px; }
 
         .content-area { padding: 32px; }
 
@@ -582,7 +633,8 @@
 
         .items-table .col-no { width: 50px; }
         .items-table .col-item { min-width: 250px; }
-        .items-table .col-qty { width: 80px; }
+        .items-table .col-qty { width: 120px; min-width: 120px; }
+        .items-table .qty-input { width: 100%; min-width: 88px; min-height: 38px; padding: 8px 10px; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
         .items-table .col-uom { width: 100px; }
         .items-table .col-price { width: 150px; }
         .items-table .col-subtotal { width: 150px; }
@@ -1169,7 +1221,7 @@
                 </button>
             </form>
             <p style="text-align:center;margin-top:20px;font-size:12px;color:var(--gray);">
-                Default: admin / admin123
+                Gunakan akun yang diberikan administrator server
             </p>
         </div>
     </div>
@@ -1211,14 +1263,27 @@
                     </button>
                     <div class="topbar-title">
                         <h2 id="pageTitle">Dashboard</h2>
-                        <p id="pageSubtitle">Ringkasan Rencana Anggaran Biaya</p>
+                        <p id="pageSubtitle">Ringkasan Rencana Anggaran Biaya · Server LAN</p>
                     </div>
                 </div>
                 <div class="topbar-right">
-                    <button class="notification-btn">
-                        <i class="fas fa-bell"></i>
-                        <span class="notification-badge" id="notifBadge">0</span>
-                    </button>
+                    <div class="notification-wrap">
+                        <button class="notification-btn" id="notificationButton" type="button"
+                                onclick="toggleNotifications()" aria-label="Buka notifikasi"
+                                aria-expanded="false" aria-controls="notificationPanel">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-badge" id="notifBadge" style="display:none;">0</span>
+                        </button>
+                        <div class="notification-panel" id="notificationPanel" role="dialog" aria-label="Notifikasi aktivitas">
+                            <div class="notification-panel-header">
+                                <strong><i class="fas fa-bell" style="color:var(--primary);margin-right:6px;"></i>Notifikasi Aktivitas</strong>
+                                <span id="notificationSummary">Aktivitas terbaru</span>
+                            </div>
+                            <div class="notification-list" id="notificationList">
+                                <div class="notification-empty"><i class="fas fa-bell-slash"></i><p>Belum ada aktivitas.</p></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1269,7 +1334,7 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Nomor RAB</label>
-                                <input type="text" id="rabNo" placeholder="RAB/IT-TS/KT/046/XII/26">
+                                <input type="text" id="rabNo" placeholder="Nomor RAB dibuat otomatis" readonly aria-readonly="true" title="Nomor RAB dibuat otomatis oleh sistem">
                             </div>
                             <div class="form-group">
                                 <label>Hal / Perihal</label>
@@ -1360,6 +1425,7 @@
                                         <th>No. RAB</th>
                                         <th>Perihal</th>
                                         <th>Tanggal</th>
+                                        <th>Diinput Oleh</th>
                                         <th>Grand Total</th>
                                         <th>Status</th>
                                         <th>Aksi</th>
@@ -1421,6 +1487,7 @@
                                         <th>No. RAB</th>
                                         <th>Perihal</th>
                                         <th>Tanggal</th>
+                                        <th>Diinput Oleh</th>
                                         <th>Total</th>
                                         <th>PPN</th>
                                         <th>Grand Total</th>
@@ -1474,7 +1541,7 @@
                 <div class="page-section" id="page-log-login">
                     <div class="rab-list-card">
                         <div class="rab-list-header">
-                            <h3><i class="fas fa-history text-primary"></i> Log Login User</h3>
+                            <h3><i class="fas fa-history text-primary"></i> Log Aktivitas Sistem RAB</h3>
                             <div style="display:flex;gap:12px;">
                                 <button class="btn btn-secondary" onclick="clearLoginLogs()">
                                     <i class="fas fa-trash"></i> Clear Log
@@ -1487,8 +1554,8 @@
                         <div id="loginLogsContainer"></div>
                         <div id="loginLogsEmpty" class="empty-state" style="display:none;">
                             <i class="fas fa-history"></i>
-                            <h3>Belum ada log login</h3>
-                            <p>Log akan muncul setelah user melakukan login</p>
+                            <h3>Belum ada aktivitas</h3>
+                            <p>Aktivitas login, logout, input, edit, hapus, dan perubahan sistem akan tercatat di sini.</p>
                         </div>
                     </div>
                 </div>
@@ -1514,7 +1581,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Password Baru</label>
-                                <input type="password" id="newPassword" placeholder="Masukkan password baru (min. 6 karakter)" oninput="checkPasswordStrength()">
+                                <input type="password" id="newPassword" placeholder="Masukkan password baru (min. 8 karakter)" oninput="checkPasswordStrength()">
                                 <div class="password-strength">
                                     <div class="password-strength-bar" id="passwordStrengthBar"></div>
                                 </div>
@@ -1621,7 +1688,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Password *</label>
-                    <input type="password" id="userPassword" placeholder="Password (min. 6 karakter)">
+                    <input type="password" id="userPassword" placeholder="Password (min. 8 karakter)">
                 </div>
                 <div class="form-group">
                     <label>Role *</label>
@@ -1658,19 +1725,48 @@
         </div>
     </div>
 
+<script>
+/* Centralized RAB API client - all persistent data is stored on the Ubuntu server. */
+const RAB_API = {
+  revision: 0,
+  async request(action, payload = {}) {
+    const response = await fetch('api/index.php?action=' + encodeURIComponent(action), {
+      method: action === 'bootstrap' ? 'GET' : 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type':'application/json','Accept':'application/json'},
+      body: action === 'bootstrap' ? undefined : JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({ok:false,message:'Respons server bukan JSON.'}));
+    if (!response.ok || data.ok === false) {
+      const err = new Error(data.message || ('HTTP ' + response.status));
+      err.status = response.status; err.data = data; throw err;
+    }
+    if (typeof data.revision === 'number') this.revision = data.revision;
+    return data;
+  }
+};
+</script>
+
     <script>
         let currentUser = null;
         let currentRABId = null;
+        // Snapshot RAB yang sedang ditampilkan di modal preview PDF.
+        // Dipisahkan dari currentRABId (mode edit) agar tombol Download selalu
+        // memakai data yang sama persis dengan preview yang sedang dibuka.
+        let pdfPreviewRABId = null;
+        let pdfPreviewSnapshot = null;
         let items = [];
         let rabList = [];
         let positions = [];
         let monthlyChart = null;
         let users = [];
-        let loginLogs = [];
+        let loginLogs = []; // Riwayat login lama untuk kompatibilitas
+        let activityLogs = []; // Audit aktivitas sistem dari server
         let editingUserId = null;
 
         const ITEMS_PER_PAGE = 10;
         let currentPage = 1;
+        let activeSection = 'dashboard';
         let currentReportPage = 1;
         let filteredRABList = [];
         let filteredReportList = [];
@@ -1685,7 +1781,7 @@
             ]},
             { section: 'ADMINISTRATOR', items: [
                 { page: 'manajemen-user', label: 'Manajemen User', icon: 'fa-users-cog', roles: ['administrator'] },
-                { page: 'log-login', label: 'Log Login', icon: 'fa-history', roles: ['administrator'] }
+                { page: 'log-login', label: 'Log Aktivitas', icon: 'fa-history', roles: ['administrator'] }
             ]},
             { section: 'AKUN', items: [
                 { page: 'profil', label: 'Profil Saya', icon: 'fa-user-circle', roles: ['administrator', 'user'] }
@@ -1712,180 +1808,132 @@
 
         const positionsToRemove = ['Business Development Senior Manager', 'Technical Support'];
 
-        const defaultUsers = [
-            { id: 'user-admin', username: 'admin', password: 'admin123', name: 'Administrator', role: 'administrator', createdAt: new Date().toISOString() },
-            { id: 'user-adi', username: 'adi', password: 'adi123', name: 'Adi Wibowo', role: 'user', createdAt: new Date().toISOString() }
-        ];
+        const defaultUsers = []; // Akun hanya dikelola oleh server, tidak ada kredensial default di browser.
 
-        function init() {
-            console.log('🚀 Initializing app...');
+        async function init() {
             try {
-                loadData();
+                const boot = await RAB_API.request('bootstrap');
+                applyServerState(boot);
                 migrateOldPositions();
-                
-                const isLoggedIn = localStorage.getItem('rab_logged_in') === 'true';
-                console.log('📝 Login status:', isLoggedIn);
-                
-                if (isLoggedIn) {
-                    const userStr = localStorage.getItem('rab_current_user');
-                    if (userStr) {
-                        const user = JSON.parse(userStr);
-                        const usersList = loadUsersFromStorage();
-                        const validUser = usersList.find(u => u.id === user.id);
-                        
-                        if (validUser) {
-                            currentUser = validUser;
-                            console.log('✅ User logged in:', currentUser.name, 'Role:', currentUser.role);
-                            showApp();
-                        } else {
-                            console.log('⚠️ User not found in database, logging out');
-                            localStorage.removeItem('rab_logged_in');
-                            localStorage.removeItem('rab_current_user');
-                        }
-                    }
+                const now = new Date();
+                const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const dateInput = document.getElementById('rabTanggal');
+                if (dateInput) dateInput.value = today;
+                updateGeneratedRABNumber();
+                if (boot.user) {
+                    currentUser = boot.user;
+                    showApp();
                 }
-                
-                const today = new Date().toISOString().split('T')[0];
-                const rabTanggal = document.getElementById('rabTanggal');
-                if (rabTanggal) rabTanggal.value = today;
-                
-                console.log('✅ App initialized successfully');
+                console.log('Centralized RAB ready. Revision:', RAB_API.revision);
+                // Refresh shared data while idle; do not replace an active form being edited.
+                setInterval(async () => {
+                    if (!currentUser || activeSection === 'buat-rab' || currentRABId) return;
+                    try {
+                        const fresh = await RAB_API.request('bootstrap');
+                        applyServerState(fresh, true);
+                        updateDashboard(); renderRABList();
+                        if (currentUser.role === 'administrator') { renderUserList(); if (activeSection === 'log-login') renderLoginLogs(); }
+                    } catch (e) { console.warn('Background refresh:', e.message); }
+                }, 15000);
             } catch (error) {
-                console.error('❌ Error during initialization:', error);
-                showToast('Error saat memuat aplikasi: ' + error.message, 'error');
+                console.error(error);
+                showToast('Tidak dapat terhubung ke server RAB: ' + error.message, 'error');
             }
         }
 
-        function loadUsersFromStorage() {
-            try {
-                const savedUsers = localStorage.getItem('rab_users');
-                if (savedUsers && savedUsers.trim() !== '') {
-                    const parsed = JSON.parse(savedUsers);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        return parsed;
-                    }
-                }
-            } catch (e) {
-                console.error('Error loading users:', e);
-            }
-            localStorage.setItem('rab_users', JSON.stringify(defaultUsers));
-            return [...defaultUsers];
+        function applyServerState(data, background = false) {
+            if (Array.isArray(data.rabList)) rabList = data.rabList;
+            if (Array.isArray(data.positions)) positions = data.positions;
+            if (Array.isArray(data.users)) users = data.users;
+            if (Array.isArray(data.loginLogs)) loginLogs = data.loginLogs;
+            if (Array.isArray(data.activityLogs)) activityLogs = data.activityLogs;
+            if (data.user) currentUser = data.user;
+            if (!background && data.revision !== undefined) RAB_API.revision = data.revision;
+            updateNotifications();
         }
 
-        function loadData() {
-            try {
-                const savedRAB = localStorage.getItem('rab_list');
-                if (savedRAB && savedRAB.trim() !== '') {
-                    const parsed = JSON.parse(savedRAB);
-                    rabList = Array.isArray(parsed) ? parsed : [];
-                } else {
-                    rabList = [];
-                }
-
-                const savedPositions = localStorage.getItem('rab_positions');
-                if (savedPositions && savedPositions.trim() !== '') {
-                    const parsed = JSON.parse(savedPositions);
-                    positions = Array.isArray(parsed) ? parsed : [...defaultPositions];
-                } else {
-                    positions = [...defaultPositions];
-                }
-
-                users = loadUsersFromStorage();
-
-                const savedLogs = localStorage.getItem('rab_login_logs');
-                if (savedLogs && savedLogs.trim() !== '') {
-                    const parsed = JSON.parse(savedLogs);
-                    loginLogs = Array.isArray(parsed) ? parsed : [];
-                } else {
-                    loginLogs = [];
-                }
-
-                console.log('📊 Data loaded - Users:', users.length, 'RAB:', rabList.length, 'Logs:', loginLogs.length);
-            } catch (error) {
-                console.error('❌ Error loading data:', error);
-                rabList = [];
-                positions = [...defaultPositions];
-                users = [...defaultUsers];
-                loginLogs = [];
-            }
+        async function loadData() {
+            const data = await RAB_API.request('bootstrap');
+            applyServerState(data);
+            return true;
         }
 
-        function saveData() {
+        // Ambil konfigurasi pengesahan terbaru dari server setiap kali form RAB baru dibuka.
+        // Ini penting untuk penggunaan multi-komputer agar browser tidak memakai daftar jabatan lama.
+        async function refreshApprovalPositions(render = true) {
             try {
-                if (!Array.isArray(rabList)) {
-                    showToast('Error: Data tidak valid!', 'error');
-                    return false;
+                const latest = await RAB_API.request('bootstrap');
+                if (Array.isArray(latest.positions)) {
+                    positions = latest.positions.filter(p => p && !positionsToRemove.includes(p.position));
                 }
-
-                localStorage.setItem('rab_list', JSON.stringify(rabList));
-                localStorage.setItem('rab_positions', JSON.stringify(positions));
-                localStorage.setItem('rab_users', JSON.stringify(users));
-                localStorage.setItem('rab_login_logs', JSON.stringify(loginLogs));
-                
-                console.log('✅ Data saved - RAB:', rabList.length, 'Users:', users.length);
+                if (render && activeSection === 'buat-rab' && !currentRABId) {
+                    renderApprovalList();
+                }
                 return true;
             } catch (error) {
-                console.error('❌ Error saving data:', error);
-                showToast('Gagal menyimpan data: ' + error.message, 'error');
+                console.warn('Gagal menyegarkan daftar pengesahan:', error.message);
+                return false;
+            }
+        }
+
+        async function saveData() {
+            try {
+                const payload = {
+                    revision: RAB_API.revision,
+                    rabList, positions, loginLogs
+                };
+                if (currentUser && currentUser.role === 'administrator') payload.users = users;
+                const result = await RAB_API.request('save', payload);
+                applyServerState(result);
+                console.log('Saved centrally. RAB:', rabList.length);
+                return true;
+            } catch (error) {
+                if (error.status === 409) {
+                    showToast('Data di server berubah oleh pengguna lain. Muat ulang data sebelum menyimpan kembali.', 'warning');
+                } else {
+                    showToast('Gagal menyimpan ke database server: ' + error.message, 'error');
+                }
+                console.error(error);
                 return false;
             }
         }
 
         function migrateOldPositions() {
-            const savedPositions = localStorage.getItem('rab_positions');
-            if (savedPositions) {
-                try {
-                    const parsed = JSON.parse(savedPositions);
-                    const filtered = parsed.filter(p => !positionsToRemove.includes(p.position));
-                    if (filtered.length !== parsed.length) {
-                        positions = filtered;
-                        localStorage.setItem('rab_positions', JSON.stringify(positions));
-                    }
-                } catch (e) {
-                    positions = [...defaultPositions];
-                }
+            if (Array.isArray(positions)) {
+                positions = positions.filter(p => !positionsToRemove.includes(p.position));
             }
         }
 
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             const username = document.getElementById('loginUsername').value.trim();
             const password = document.getElementById('loginPassword').value;
-
-            const usersList = loadUsersFromStorage();
-            const user = usersList.find(u => u.username === username && u.password === password);
-
-            if (user) {
-                currentUser = user;
-                localStorage.setItem('rab_logged_in', 'true');
-                localStorage.setItem('rab_current_user', JSON.stringify(user));
-                
-                recordLogin(user);
-                
-                console.log('✅ Login successful:', user.name);
+            try {
+                const result = await RAB_API.request('login', {username, password});
+                currentUser = result.user;
+                applyServerState(result);
                 showApp();
-                showToast('Login berhasil! Selamat datang, ' + user.name, 'success');
-            } else {
-                showToast('Username atau password salah!', 'error');
+                showToast('Login berhasil! Selamat datang, ' + currentUser.name, 'success');
+            } catch (error) {
+                showToast(error.message || 'Username atau password salah!', 'error');
             }
         });
 
-        function recordLogin(user) {
-            const log = {
-                id: 'log-' + Date.now(),
-                username: user.username,
-                name: user.name,
-                role: user.role,
-                loginAt: new Date().toISOString()
-            };
-            loginLogs.unshift(log);
-            
-            if (loginLogs.length > 100) {
-                loginLogs = loginLogs.slice(0, 100);
+        async function recordLogin(user) {
+            // Login log is written by the server as part of successful authentication.
+            return true;
+        }
+
+        async function recordActivity(action, description, entityType = '', entityId = '') {
+            if (!currentUser) return;
+            try {
+                const result = await RAB_API.request('activity', {action, description, entityType, entityId});
+                if (Array.isArray(result.activityLogs)) activityLogs = result.activityLogs;
+                updateNotifications();
+                if (activeSection === 'log-login') renderLoginLogs();
+            } catch (error) {
+                console.warn('Gagal mencatat aktivitas:', error.message);
             }
-            
-            localStorage.setItem('rab_login_logs', JSON.stringify(loginLogs));
-            console.log('📝 Login recorded:', log);
         }
 
         function showApp() {
@@ -1963,9 +2011,13 @@
             console.log('✅ Sidebar menu rendered');
         }
 
-        function logout() {
-            localStorage.removeItem('rab_logged_in');
-            localStorage.removeItem('rab_current_user');
+        async function logout() {
+            try { await RAB_API.request('logout', {}); } catch (e) { console.warn(e); }
+            // Bersihkan konteks preview agar tidak ada pilihan RAB lama yang
+            // terbawa setelah pengguna keluar atau masuk kembali.
+            closePDFModal();
+            pdfPreviewRABId = null;
+            pdfPreviewSnapshot = null;
             currentUser = null;
             
             const appLayout = document.getElementById('appLayout');
@@ -1983,12 +2035,18 @@
         }
 
         function navigateTo(page) {
+            const previousSection = activeSection;
+            activeSection = page;
             console.log('📍 Navigating to:', page);
             
             const menuItem = menuDefinitions.flatMap(s => s.items).find(m => m.page === page);
             if (menuItem && !menuItem.roles.includes(currentUser.role)) {
                 showToast('Anda tidak memiliki akses ke halaman ini', 'error');
                 return;
+            }
+            if (page !== previousSection) {
+                const pageNames = {dashboard:'Dashboard', 'buat-rab':'Buat RAB', 'daftar-rab':'Daftar RAB', laporan:'Laporan RAB', 'manajemen-user':'Manajemen User', 'log-login':'Log Aktivitas', profil:'Profil Saya', pengaturan:'Pengaturan'};
+                recordActivity('Akses Menu', 'Membuka menu ' + (pageNames[page] || page) + '.', 'menu', page);
             }
 
             document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
@@ -2012,7 +2070,7 @@
                 'daftar-rab': ['Daftar RAB', 'Kelola semua RAB'],
                 'laporan': ['Laporan RAB', 'Laporan berdasarkan periode'],
                 'manajemen-user': ['Manajemen User', 'Kelola user dan hak akses'],
-                'log-login': ['Log Login', 'Riwayat login user'],
+                'log-login': ['Log Aktivitas', 'Riwayat seluruh aktivitas sistem RAB'],
                 'profil': ['Profil Saya', 'Informasi akun dan ubah password'],
                 'pengaturan': ['Pengaturan', 'Konfigurasi sistem']
             };
@@ -2025,6 +2083,17 @@
 
             if (page === 'dashboard') {
                 setTimeout(() => updateDashboard(), 50);
+            }
+            if (page === 'buat-rab') {
+                // Tampilkan data lokal terlebih dahulu, lalu sinkronkan dengan konfigurasi server.
+                // Jangan mengganti snapshot pengesahan ketika sedang mengedit RAB yang sudah tersimpan.
+                if (!currentRABId) {
+                    renderApprovalList();
+                    refreshApprovalPositions(true);
+                }
+            }
+            if (page === 'pengaturan') {
+                renderPositions();
             }
             if (page === 'daftar-rab') {
                 currentPage = 1;
@@ -2076,6 +2145,75 @@
             if (sidebar) sidebar.classList.toggle('open');
             if (overlayBg) overlayBg.classList.toggle('active');
         }
+
+        function getRecentNotificationActivities() {
+            const cutoff = Date.now() - (24 * 60 * 60 * 1000);
+            return (Array.isArray(activityLogs) ? activityLogs : [])
+                .map(log => ({...log, _date: parseLoginTimestamp(log.createdAt)}))
+                .filter(log => log._date)
+                .sort((a, b) => b._date - a._date);
+        }
+
+        function updateNotifications() {
+            const badge = document.getElementById('notifBadge');
+            const activities = getRecentNotificationActivities();
+            const recentCount = activities.filter(log => log._date.getTime() >= Date.now() - 86400000).length;
+            if (badge) {
+                badge.textContent = recentCount > 99 ? '99+' : String(recentCount);
+                badge.style.display = recentCount > 0 ? 'flex' : 'none';
+            }
+            renderNotifications(activities);
+        }
+
+        function renderNotifications(activities = getRecentNotificationActivities()) {
+            const list = document.getElementById('notificationList');
+            const summary = document.getElementById('notificationSummary');
+            if (!list) return;
+
+            const recent = activities.slice(0, 8);
+            const last24Hours = activities.filter(log => log._date.getTime() >= Date.now() - 86400000).length;
+            if (summary) summary.textContent = `${last24Hours} aktivitas · 24 jam terakhir`;
+
+            if (!recent.length) {
+                list.innerHTML = `<div class="notification-empty"><i class="fas fa-bell-slash"></i><p>Belum ada aktivitas yang tercatat.</p></div>`;
+                return;
+            }
+
+            list.innerHTML = recent.map(log => {
+                const action = escapeLogText(log.action || 'Aktivitas sistem');
+                const description = escapeLogText(log.description || 'Aktivitas dilakukan pada sistem RAB.');
+                const actor = escapeLogText(log.name || log.username || 'Pengguna');
+                const when = formatLoginDateTime(log.createdAt);
+                return `<div class="notification-item">
+                    <div class="notification-item-icon"><i class="fas ${activityIcon(log.action)}"></i></div>
+                    <div class="notification-item-content">
+                        <strong>${action}</strong>
+                        <p>${description}</p>
+                        <small>${actor} · ${when}</small>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function toggleNotifications() {
+            const panel = document.getElementById('notificationPanel');
+            const button = document.getElementById('notificationButton');
+            if (!panel || !button) return;
+            const willOpen = !panel.classList.contains('active');
+            panel.classList.toggle('active', willOpen);
+            button.setAttribute('aria-expanded', String(willOpen));
+            if (willOpen) updateNotifications();
+        }
+
+        document.addEventListener('click', function(event) {
+            const wrap = document.querySelector('.notification-wrap');
+            const panel = document.getElementById('notificationPanel');
+            const button = document.getElementById('notificationButton');
+            if (wrap && panel && !wrap.contains(event.target)) {
+                panel.classList.remove('active');
+                if (button) button.setAttribute('aria-expanded', 'false');
+            }
+        });
 
         function updateDashboard() {
             console.log('📊 Updating dashboard...');
@@ -2243,6 +2381,37 @@
             console.log('✅ Recent RAB rendered:', recent.length, 'items');
         }
 
+        // Konversi bulan menjadi angka Romawi untuk format nomor RAB.
+        function monthToRoman(month) {
+            const roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+            return roman[month] || '';
+        }
+
+        // Nomor urut melanjutkan nomor tertinggi yang sudah tersimpan.
+        // Baseline 048 membuat nomor pertama otomatis menjadi 049.
+        function getNextRABNumber(tanggal) {
+            const dateValue = tanggal || new Date().toLocaleDateString('en-CA');
+            const parts = dateValue.split('-').map(Number);
+            const year = parts[0], month = parts[1];
+            if (!year || !month || month < 1 || month > 12) return '';
+
+            let highest = 48;
+            (Array.isArray(rabList) ? rabList : []).forEach(rab => {
+                const match = String(rab.no || '').match(/^RAB\/IT-TS\/(?:JKT|KT)\/(\d+)\//i);
+                if (match) highest = Math.max(highest, parseInt(match[1], 10) || 0);
+            });
+
+            const sequence = String(highest + 1).padStart(3, '0');
+            return `RAB/IT-TS/JKT/${sequence}/${monthToRoman(month)}/${String(year).slice(-2)}`;
+        }
+
+        function updateGeneratedRABNumber() {
+            if (currentRABId) return; // Nomor RAB lama tidak berubah ketika sedang edit.
+            const rabNo = document.getElementById('rabNo');
+            const rabTanggal = document.getElementById('rabTanggal');
+            if (rabNo) rabNo.value = getNextRABNumber(rabTanggal ? rabTanggal.value : '');
+        }
+
         function resetRABForm() {
             currentRABId = null;
             const rabNo = document.getElementById('rabNo');
@@ -2250,10 +2419,14 @@
             const rabTanggal = document.getElementById('rabTanggal');
             const manualPPN = document.getElementById('manualPPN');
             
-            if (rabNo) rabNo.value = '';
             if (rabHal) rabHal.value = '';
-            if (rabTanggal) rabTanggal.value = new Date().toISOString().split('T')[0];
+            if (rabTanggal) {
+                const now = new Date();
+                const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                rabTanggal.value = localToday;
+            }
             if (manualPPN) manualPPN.value = '0';
+            updateGeneratedRABNumber();
             
             items = [];
             addItem();
@@ -2261,6 +2434,9 @@
             calculateTotals();
             updateEditModeIndicator();
         }
+
+        // Bila tanggal RAB diganti, bagian bulan Romawi dan tahun ikut diperbarui.
+        document.getElementById('rabTanggal')?.addEventListener('change', updateGeneratedRABNumber);
 
         function updateEditModeIndicator() {
             const indicator = document.getElementById('editModeIndicator');
@@ -2303,7 +2479,7 @@
                 <tr>
                     <td class="text-center">${i + 1}</td>
                     <td><input type="text" value="${item.detail}" placeholder="Nama item..." onchange="updateItem(${i},'detail',this.value)"></td>
-                    <td><input type="number" value="${item.qty}" min="1" onchange="updateItem(${i},'qty',parseFloat(this.value)||0)" style="text-align:center;"></td>
+                    <td><input class="qty-input" type="number" value="${item.qty}" min="1" step="any" aria-label="Jumlah QTY item ${i + 1}" onchange="updateItem(${i},'qty',parseFloat(this.value)||0)"></td>
                     <td>
                         <select onchange="updateItem(${i},'uom',this.value)">
                             <option value="unit" ${item.uom==='unit'?'selected':''}>unit</option>
@@ -2340,21 +2516,31 @@
             
             if (sumTotal) sumTotal.textContent = formatCurrency(total);
             if (sumGrandTotal) sumGrandTotal.textContent = formatCurrency(grandTotal);
+            const directorApprovalRow = document.getElementById('directorApprovalRow');
+            if (directorApprovalRow) {
+                directorApprovalRow.style.display = grandTotal >= 10000000 ? '' : 'none';
+            }
         }
 
         function renderApprovalList() {
             const list = document.getElementById('approvalList');
             if (!list) return;
+
+            // Pertahankan input manual saat daftar otomatis dirender ulang dari server.
+            const previousManual = defaultManualPositions.map((pos, i) => ({
+                position: document.getElementById(`manualPos_${i}`)?.value ?? pos.position,
+                name: document.getElementById(`manualName_${i}`)?.value ?? pos.name
+            }));
             
             const manualHTML = defaultManualPositions.map((pos, i) => `
                 <div class="approval-item-vertical manual">
                     <div class="field-group">
-                        <label>Jabatan <span class="approval-badge badge-manual">INPUT MANUAL</span></label>
-                        <input type="text" value="${pos.position}" id="manualPos_${i}" placeholder="Jabatan...">
+                        <label>Jabatan <span class="approval-badge badge-manual">INPUT</span></label>
+                        <input type="text" value="${String(previousManual[i]?.position ?? pos.position).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" id="manualPos_${i}" placeholder="Jabatan...">
                     </div>
                     <div class="field-group">
-                        <label>Nama <span class="approval-badge badge-manual">INPUT MANUAL</span></label>
-                        <input type="text" value="${pos.name}" id="manualName_${i}" placeholder="Nama...">
+                        <label>Nama <span class="approval-badge badge-manual">INPUT</span></label>
+                        <input type="text" value="${String(previousManual[i]?.name ?? pos.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" id="manualName_${i}" placeholder="Nama...">
                     </div>
                 </div>
             `).join('');
@@ -2362,20 +2548,48 @@
             const autoHTML = positions.map((pos, i) => `
                 <div class="approval-item-vertical">
                     <div class="field-group">
-                        <label>Jabatan <span class="approval-badge badge-auto">OTOMATIS</span></label>
+                        <label>Jabatan </label>
                         <input type="text" value="${pos.position}" readonly>
                     </div>
                     <div class="field-group">
-                        <label>Nama <span class="approval-badge badge-auto">OTOMATIS</span></label>
+                        <label>Nama </label>
                         <input type="text" value="${pos.name}" id="autoName_${i}" readonly>
                     </div>
                 </div>
             `).join('');
 
-            list.innerHTML = manualHTML + autoHTML;
+            const currentTotal = items.reduce((sum, item) => sum + (item.qty * item.price), 0);
+            const currentPPN = parseFloat(document.getElementById('manualPPN')?.value) || 0;
+            const directorRequired = currentTotal + currentPPN >= 10000000;
+            const directorHTML = `
+                <div class="approval-item-vertical" id="directorApprovalRow" style="${directorRequired ? '' : 'display:none;'}">
+                    <div class="field-group">
+                        <label>Jabatan</label>
+                        <input type="text" value="Director of Human Capital &amp; Corporate Affair" readonly>
+                    </div>
+                    <div class="field-group">
+                        <label>Nama</label>
+                        <input type="text" value="Ang Harry Tjahjono" readonly>
+                    </div>
+                </div>
+            `;
+
+            list.innerHTML = manualHTML + autoHTML + directorHTML;
         }
 
-        function saveRAB() {
+        async function saveRAB() {
+            // Ambil nomor terbaru dari data server sebelum menyimpan RAB baru,
+            // agar beberapa komputer di jaringan tidak memakai nomor yang sudah terpakai.
+            if (!currentRABId) {
+                try {
+                    const latest = await RAB_API.request('bootstrap');
+                    applyServerState(latest);
+                    updateGeneratedRABNumber();
+                } catch (error) {
+                    showToast('Tidak dapat memperbarui nomor RAB dari server: ' + error.message, 'error');
+                    return null;
+                }
+            }
             const rabNo = document.getElementById('rabNo');
             const rabHal = document.getElementById('rabHal');
             const rabTanggal = document.getElementById('rabTanggal');
@@ -2413,6 +2627,13 @@
             }));
 
             const allApprovals = [...manualApprovals, ...autoApprovals];
+            if (grandTotal >= 10000000) {
+                allApprovals.push({
+                    position: 'Director of Human Capital & Corporate Affair',
+                    name: 'Ang Harry Tjahjono',
+                    type: 'threshold'
+                });
+            }
 
             if (currentRABId) {
                 const index = rabList.findIndex(r => r.id === currentRABId);
@@ -2425,13 +2646,11 @@
                         approvals: JSON.parse(JSON.stringify(allApprovals)),
                         updatedAt: new Date().toISOString()
                     };
-                    showToast('RAB berhasil diupdate!', 'success');
                 } else {
                     currentRABId = null;
                     const newRab = createNewRAB(no, hal, tanggal, items, total, ppn, grandTotal, allApprovals);
                     rabList.push(newRab);
                     currentRABId = newRab.id;
-                    showToast('RAB baru berhasil dibuat!', 'success');
                 }
             } else {
                 const existingIndex = rabList.findIndex(r => r.no === no);
@@ -2449,18 +2668,17 @@
                         updatedAt: new Date().toISOString()
                     };
                     currentRABId = rabList[existingIndex].id;
-                    showToast('RAB berhasil diupdate!', 'success');
                 } else {
                     const newRab = createNewRAB(no, hal, tanggal, items, total, ppn, grandTotal, allApprovals);
                     rabList.push(newRab);
                     currentRABId = newRab.id;
-                    showToast('RAB baru berhasil dibuat! Total RAB: ' + rabList.length, 'success');
                 }
             }
 
-            const saved = saveData();
+            const saved = await saveData();
             if (saved) {
                 updateEditModeIndicator();
+                showToast('RAB berhasil disimpan ke database server!', 'success');
                 return rabList.find(r => r.id === currentRABId);
             }
             return null;
@@ -2488,7 +2706,7 @@
             }
         }
 
-        function editRAB(id) {
+        async function editRAB(id) {
             const rab = rabList.find(r => r.id === id);
             if (!rab) {
                 showToast('RAB tidak ditemukan!', 'error');
@@ -2496,6 +2714,11 @@
             }
 
             currentRABId = rab.id;
+            // Ambil konfigurasi jabatan/nama terbaru. Saat mengedit RAB, kolom otomatis
+            // mengikuti Pengaturan terkini, bukan nama lama yang tersimpan berdasarkan indeks.
+            await refreshApprovalPositions(false);
+            renderApprovalList();
+
             const rabNo = document.getElementById('rabNo');
             const rabHal = document.getElementById('rabHal');
             const rabTanggal = document.getElementById('rabTanggal');
@@ -2510,29 +2733,27 @@
             renderItems();
             calculateTotals();
 
-            setTimeout(() => {
-                rab.approvals.forEach((app, i) => {
-                    if (app.type === 'manual') {
-                        const posInput = document.getElementById(`manualPos_${i}`);
-                        const nameInput = document.getElementById(`manualName_${i}`);
-                        if (posInput) posInput.value = app.position;
-                        if (nameInput) nameInput.value = app.name;
-                    } else {
-                        const nameInput = document.getElementById(`autoName_${i}`);
-                        if (nameInput) nameInput.value = app.name;
-                    }
-                });
-                updateEditModeIndicator();
-            }, 100);
+            // Baris manual tetap mengambil data dari RAB yang sedang diedit.
+            // Baris otomatis tidak ditimpa snapshot lama karena sumbernya adalah Pengaturan.
+            (rab.approvals || []).forEach((app, i) => {
+                if (app.type === 'manual') {
+                    const posInput = document.getElementById(`manualPos_${i}`);
+                    const nameInput = document.getElementById(`manualName_${i}`);
+                    if (posInput) posInput.value = app.position || '';
+                    if (nameInput) nameInput.value = app.name || '';
+                }
+            });
 
+            updateEditModeIndicator();
             navigateTo('buat-rab');
-            showToast('RAB dimuat untuk diedit', 'info');
+            showToast('RAB dimuat untuk diedit dengan daftar pengesahan terbaru dari Pengaturan', 'info');
         }
 
-        function deleteRAB(id) {
+        async function deleteRAB(id) {
             if (confirm('Yakin ingin menghapus RAB ini?')) {
                 rabList = rabList.filter(r => r.id !== id);
-                saveData();
+                const saved = await saveData();
+                if (!saved) return;
                 if (currentRABId === id) resetRABForm();
                 currentPage = 1;
                 renderRABList();
@@ -2587,6 +2808,7 @@
                         <td><strong>${rab.no}</strong></td>
                         <td>${rab.hal}</td>
                         <td>${formatDate(rab.tanggal)}</td>
+                        <td>${rab.createdBy || 'Tidak diketahui'}</td>
                         <td><strong>${formatCurrency(rab.grandTotal)}</strong></td>
                         <td><span class="status-badge status-done"><i class="fas fa-check-circle" style="margin-right:4px;"></i>Done</span></td>
                         <td>
@@ -2683,30 +2905,72 @@
             numbers.innerHTML = pagesHTML;
         }
 
+        // Normalisasi tanggal khusus untuk proses filter laporan.
+        // Nilai asli RAB tidak diubah; fungsi ini hanya menghasilkan kunci YYYY-MM-DD.
+        function normalizeReportDate(value) {
+            if (!value) return '';
+            const raw = String(value).trim();
+            if (!raw) return '';
+
+            // Format database / input type=date: YYYY-MM-DD atau YYYY-MM-DD HH:mm:ss
+            let match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (match) return `${match[1]}-${String(match[2]).padStart(2, '0')}-${String(match[3]).padStart(2, '0')}`;
+
+            // Format lokal: DD/MM/YYYY atau DD-MM-YYYY
+            match = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+            if (match) return `${match[3]}-${String(match[2]).padStart(2, '0')}-${String(match[1]).padStart(2, '0')}`;
+
+            // Fallback untuk format tanggal lain yang valid.
+            const parsed = new Date(raw);
+            if (Number.isNaN(parsed.getTime())) return '';
+            return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+        }
+
         function applyReportFilter() {
             const reportFrom = document.getElementById('reportFrom');
             const reportTo = document.getElementById('reportTo');
             const reportStatus = document.getElementById('reportStatus');
             const reportSearch = document.getElementById('reportSearch');
-            
-            const from = reportFrom ? reportFrom.value : '';
-            const to = reportTo ? reportTo.value : '';
+
+            const from = normalizeReportDate(reportFrom ? reportFrom.value : '');
+            const to = normalizeReportDate(reportTo ? reportTo.value : '');
             const status = reportStatus ? reportStatus.value : 'all';
-            const search = reportSearch ? reportSearch.value.toLowerCase() : '';
+            const search = (reportSearch ? reportSearch.value : '').trim().toLocaleLowerCase('id-ID');
 
             filteredReportList = [...rabList];
 
-            if (from) filteredReportList = filteredReportList.filter(r => r.tanggal >= from);
-            if (to) filteredReportList = filteredReportList.filter(r => r.tanggal <= to);
-            if (status !== 'all') filteredReportList = filteredReportList.filter(r => r.status === status);
+            // Batas tanggal bersifat inklusif (termasuk tanggal awal dan akhir).
+            if (from) {
+                filteredReportList = filteredReportList.filter(r => {
+                    const rabDate = normalizeReportDate(r.tanggal);
+                    return rabDate && rabDate >= from;
+                });
+            }
+            if (to) {
+                filteredReportList = filteredReportList.filter(r => {
+                    const rabDate = normalizeReportDate(r.tanggal);
+                    return rabDate && rabDate <= to;
+                });
+            }
+            if (status !== 'all') {
+                filteredReportList = filteredReportList.filter(r => String(r.status || '').toLowerCase() === status.toLowerCase());
+            }
             if (search) {
-                filteredReportList = filteredReportList.filter(r => 
-                    r.no.toLowerCase().includes(search) || 
-                    r.hal.toLowerCase().includes(search)
-                );
+                filteredReportList = filteredReportList.filter(r => {
+                    const searchableValues = [
+                        r.no, r.hal, r.createdBy,
+                        ...(Array.isArray(r.approvals) ? r.approvals.flatMap(a => [a.position, a.name]) : []),
+                        ...(Array.isArray(r.items) ? r.items.map(item => item.detail) : [])
+                    ];
+                    return searchableValues.some(value => String(value ?? '').toLocaleLowerCase('id-ID').includes(search));
+                });
             }
 
-            filteredReportList.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            filteredReportList.sort((a, b) => {
+                const dateA = new Date(a.createdAt || a.updatedAt || 0).getTime() || 0;
+                const dateB = new Date(b.createdAt || b.updatedAt || 0).getTime() || 0;
+                return dateB - dateA;
+            });
 
             currentReportPage = 1;
             renderReportList();
@@ -2764,6 +3028,7 @@
                         <td><strong>${rab.no}</strong></td>
                         <td>${rab.hal}</td>
                         <td>${formatDate(rab.tanggal)}</td>
+                        <td>${rab.createdBy || 'Tidak diketahui'}</td>
                         <td>${formatCurrency(rab.total)}</td>
                         <td>${formatCurrency(rab.ppn)}</td>
                         <td><strong>${formatCurrency(rab.grandTotal)}</strong></td>
@@ -2864,7 +3129,7 @@
                 if (userFullName) userFullName.value = '';
                 if (userPassword) {
                     userPassword.value = '';
-                    userPassword.placeholder = 'Password (min. 6 karakter)';
+                    userPassword.placeholder = 'Password (min. 8 karakter)';
                 }
                 if (userRole) userRole.value = 'user';
                 if (roleWarning) roleWarning.style.display = 'none';
@@ -2879,7 +3144,7 @@
             editingUserId = null;
         }
 
-        function saveUser() {
+        async function saveUser() {
             if (currentUser.role !== 'administrator') {
                 showToast('Hanya administrator yang dapat mengelola user', 'error');
                 return;
@@ -2932,8 +3197,8 @@
                 };
 
                 if (password) {
-                    if (password.length < 6) {
-                        showToast('Password minimal 6 karakter', 'error');
+                    if (password.length < 8) {
+                        showToast('Password minimal 8 karakter', 'error');
                         return;
                     }
                     users[index].password = password;
@@ -2941,14 +3206,12 @@
 
                 if (editingUserId === currentUser.id) {
                     currentUser = users[index];
-                    localStorage.setItem('rab_current_user', JSON.stringify(currentUser));
                     showApp();
                 }
 
-                showToast('User berhasil diupdate!', 'success');
             } else {
-                if (!password || password.length < 6) {
-                    showToast('Password minimal 6 karakter', 'error');
+                if (!password || password.length < 8) {
+                    showToast('Password minimal 8 karakter', 'error');
                     return;
                 }
 
@@ -2968,12 +3231,9 @@
                 };
 
                 users.push(newUser);
-                showToast('User berhasil ditambahkan!', 'success');
             }
 
-            saveData();
-            renderUserList();
-            closeUserModal();
+            if (await saveData()) { renderUserList(); closeUserModal(); showToast('Data user berhasil disimpan ke server!', 'success'); }
         }
 
         function editUser(userId) {
@@ -2984,7 +3244,7 @@
             openUserModal(userId);
         }
 
-        function deleteUser(userId) {
+        async function deleteUser(userId) {
             if (currentUser.role !== 'administrator') {
                 showToast('Hanya administrator yang dapat menghapus user', 'error');
                 return;
@@ -3011,91 +3271,122 @@
 
             if (confirm(`Yakin ingin menghapus user "${user.name}"?`)) {
                 users = users.filter(u => u.id !== userId);
-                saveData();
-                renderUserList();
-                showToast('User berhasil dihapus', 'success');
+                if (await saveData()) { renderUserList(); showToast('User berhasil dihapus', 'success'); }
             }
         }
 
+        function escapeLogText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function activityIcon(action) {
+            const a = String(action || '').toLowerCase();
+            if (a.includes('login')) return 'fa-sign-in-alt';
+            if (a.includes('logout')) return 'fa-sign-out-alt';
+            if (a.includes('input') || a.includes('tambah')) return 'fa-plus-circle';
+            if (a.includes('edit') || a.includes('ubah') || a.includes('perbarui')) return 'fa-pen';
+            if (a.includes('hapus') || a.includes('clear')) return 'fa-trash';
+            if (a.includes('pdf')) return 'fa-file-pdf';
+            if (a.includes('export')) return 'fa-file-export';
+            if (a.includes('password')) return 'fa-key';
+            if (a.includes('akses')) return 'fa-folder-open';
+            return 'fa-clipboard-list';
+        }
+
         function renderLoginLogs() {
-            if (currentUser.role !== 'administrator') {
+            if (!currentUser || currentUser.role !== 'administrator') {
                 showToast('Akses ditolak', 'error');
                 return;
             }
 
             const container = document.getElementById('loginLogsContainer');
             const emptyState = document.getElementById('loginLogsEmpty');
+            // Gabungkan audit aktivitas terbaru dengan riwayat login lama agar data historis tetap terlihat.
+            const combined = [...(activityLogs || [])];
+            (loginLogs || []).forEach(log => {
+                const duplicate = combined.some(a => a.username === log.username && String(a.action).toLowerCase() === 'login' && Math.abs((parseLoginTimestamp(a.createdAt)?.getTime() || 0) - (parseLoginTimestamp(log.loginAt)?.getTime() || 0)) < 10000);
+                if (!duplicate) combined.push({...log, action:'Login', description:'Riwayat login (data lama)', createdAt:log.loginAt});
+            });
+            combined.sort((a,b) => (parseLoginTimestamp(b.createdAt)?.getTime() || 0) - (parseLoginTimestamp(a.createdAt)?.getTime() || 0));
 
-            if (loginLogs.length === 0) {
+            if (combined.length === 0) {
                 if (container) container.innerHTML = '';
                 if (emptyState) emptyState.style.display = 'block';
                 return;
             }
-
             if (emptyState) emptyState.style.display = 'none';
-            
             if (container) {
-                container.innerHTML = loginLogs.map(log => `
-                    <div class="log-entry">
-                        <div class="log-icon">
-                            <i class="fas fa-sign-in-alt"></i>
-                        </div>
-                        <div class="log-details">
-                            <div class="log-user">${log.name} <span class="role-badge ${log.role === 'administrator' ? 'role-admin' : 'role-user'}" style="font-size:10px;padding:2px 8px;">${log.role === 'administrator' ? 'Admin' : 'User'}</span></div>
-                            <div class="log-info">@${log.username} melakukan login</div>
-                        </div>
-                        <div class="log-time">
-                            <div class="time-date">${formatDate(log.loginAt)}</div>
-                            <div>${formatTime(log.loginAt)}</div>
-                        </div>
-                    </div>
-                `).join('');
+                container.innerHTML = combined.map(log => {
+                    const role = log.role === 'administrator' ? 'Admin' : 'User';
+                    const action = escapeLogText(log.action || 'Aktivitas');
+                    const name = escapeLogText(log.name || log.username || 'User');
+                    const username = escapeLogText(log.username || '-');
+                    const description = escapeLogText(log.description || ('@' + username + ' melakukan ' + action));
+                    const when = log.createdAt || log.loginAt;
+                    return `
+                        <div class="log-entry">
+                            <div class="log-icon"><i class="fas ${activityIcon(log.action)}"></i></div>
+                            <div class="log-details">
+                                <div class="log-user">${name} <span class="role-badge ${log.role === 'administrator' ? 'role-admin' : 'role-user'}" style="font-size:10px;padding:2px 8px;">${role}</span> <span style="font-size:11px;color:var(--primary);margin-left:5px;">${action}</span></div>
+                                <div class="log-info">@${username} · ${description}</div>
+                            </div>
+                            <div class="log-time"><div class="time-date">${formatLoginDate(when)}</div><div>${formatLoginTime(when)}</div></div>
+                        </div>`;
+                }).join('');
             }
         }
 
-        function clearLoginLogs() {
-            if (currentUser.role !== 'administrator') {
+        async function clearLoginLogs() {
+            if (!currentUser || currentUser.role !== 'administrator') {
                 showToast('Akses ditolak', 'error');
                 return;
             }
-
-            if (loginLogs.length === 0) {
+            if (!(loginLogs.length || activityLogs.length)) {
                 showToast('Tidak ada log untuk dihapus', 'warning');
                 return;
             }
-
-            if (confirm('Yakin ingin menghapus semua log login? Tindakan ini tidak dapat dibatalkan.')) {
-                loginLogs = [];
-                localStorage.setItem('rab_login_logs', JSON.stringify(loginLogs));
+            if (!confirm('Yakin ingin menghapus semua riwayat aktivitas? Tindakan ini tidak dapat dibatalkan.')) return;
+            try {
+                const result = await RAB_API.request('clear-logs', {});
+                loginLogs = result.loginLogs || [];
+                activityLogs = result.activityLogs || [];
                 renderLoginLogs();
-                showToast('Log login berhasil dihapus', 'success');
+                showToast('Riwayat aktivitas berhasil dibersihkan', 'success');
+            } catch (error) {
+                showToast('Gagal menghapus log: ' + error.message, 'error');
             }
         }
 
         function exportLoginLogs() {
-            if (currentUser.role !== 'administrator') {
+            if (!currentUser || currentUser.role !== 'administrator') {
                 showToast('Akses ditolak', 'error');
                 return;
             }
-
-            if (loginLogs.length === 0) {
-                showToast('Tidak ada data log untuk diexport', 'warning');
+            const combined = [...(activityLogs || [])];
+            (loginLogs || []).forEach(log => {
+                if (!combined.some(a => a.username === log.username && String(a.action).toLowerCase() === 'login' && Math.abs((parseLoginTimestamp(a.createdAt)?.getTime() || 0) - (parseLoginTimestamp(log.loginAt)?.getTime() || 0)) < 10000)) {
+                    combined.push({...log, action:'Login', description:'Riwayat login (data lama)', createdAt:log.loginAt});
+                }
+            });
+            combined.sort((a,b) => (parseLoginTimestamp(b.createdAt)?.getTime() || 0) - (parseLoginTimestamp(a.createdAt)?.getTime() || 0));
+            if (!combined.length) {
+                showToast('Tidak ada data aktivitas untuk diexport', 'warning');
                 return;
             }
-
-            let csv = 'No,Username,Nama,Role,Waktu Login\n';
-            loginLogs.forEach((log, index) => {
-                csv += `${index + 1},"${log.username}","${log.name}","${log.role}","${formatDateTime(log.loginAt)}"\n`;
+            const quote = value => '"' + String(value ?? '').replace(/"/g,'""') + '"';
+            let csv = 'No,Waktu,Username,Nama,Role,Aktivitas,Keterangan,IP Address\n';
+            combined.forEach((log,index) => {
+                csv += [index+1,formatLoginDateTime(log.createdAt || log.loginAt),log.username,log.name,log.role,log.action || 'Login',log.description || '',log.ipAddress || ''].map(quote).join(',') + '\n';
             });
-
-            const blob = new Blob([csv], { type: 'text/csv' });
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Login_Logs_${new Date().toISOString().split('T')[0]}.csv`;
+            a.download = `Log_Aktivitas_RAB_${new Date().toISOString().split('T')[0]}.csv`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('Log berhasil diexport!', 'success');
+            recordActivity('Export Log', 'Mengekspor riwayat aktivitas sistem ke CSV.', 'audit', 'export');
+            showToast('Log aktivitas berhasil diexport!', 'success');
         }
 
         function renderProfile() {
@@ -3182,66 +3473,26 @@
             }
         }
 
-        function changePassword() {
-            const oldPassword = document.getElementById('oldPassword');
-            const newPassword = document.getElementById('newPassword');
-            const confirmPassword = document.getElementById('confirmPassword');
-            
-            const oldPwd = oldPassword ? oldPassword.value : '';
-            const newPwd = newPassword ? newPassword.value : '';
-            const confirmPwd = confirmPassword ? confirmPassword.value : '';
-
-            if (!oldPwd || !newPwd || !confirmPwd) {
-                showToast('Semua field password harus diisi', 'error');
-                return;
-            }
-
-            if (oldPwd !== currentUser.password) {
-                showToast('Password lama salah', 'error');
-                return;
-            }
-
-            if (newPwd.length < 6) {
-                showToast('Password baru minimal 6 karakter', 'error');
-                return;
-            }
-
-            if (newPwd !== confirmPwd) {
-                showToast('Konfirmasi password tidak cocok', 'error');
-                return;
-            }
-
-            if (newPwd === oldPwd) {
-                showToast('Password baru harus berbeda dengan password lama', 'error');
-                return;
-            }
-
-            const userIndex = users.findIndex(u => u.id === currentUser.id);
-            if (userIndex !== -1) {
-                users[userIndex].password = newPwd;
-                currentUser.password = newPwd;
-                
-                localStorage.setItem('rab_users', JSON.stringify(users));
-                localStorage.setItem('rab_current_user', JSON.stringify(currentUser));
-                
-                if (oldPassword) oldPassword.value = '';
-                if (newPassword) newPassword.value = '';
-                if (confirmPassword) confirmPassword.value = '';
-                const passwordStrengthBar = document.getElementById('passwordStrengthBar');
-                const passwordStrengthText = document.getElementById('passwordStrengthText');
-                if (passwordStrengthBar) passwordStrengthBar.className = 'password-strength-bar';
-                if (passwordStrengthText) passwordStrengthText.textContent = '';
-                
+        async function changePassword() {
+            const oldPwd = document.getElementById('oldPassword')?.value || '';
+            const newPwd = document.getElementById('newPassword')?.value || '';
+            const confirmPwd = document.getElementById('confirmPassword')?.value || '';
+            if (!oldPwd || !newPwd || !confirmPwd) return showToast('Semua field password harus diisi', 'error');
+            if (newPwd.length < 8) return showToast('Password baru minimal 8 karakter', 'error');
+            if (newPwd !== confirmPwd) return showToast('Konfirmasi password tidak cocok', 'error');
+            try {
+                await RAB_API.request('change-password', {oldPassword:oldPwd, newPassword:newPwd});
+                ['oldPassword','newPassword','confirmPassword'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+                const bar=document.getElementById('passwordStrengthBar'); const txt=document.getElementById('passwordStrengthText');
+                if(bar) bar.className='password-strength-bar'; if(txt) txt.textContent='';
                 showToast('Password berhasil diubah!', 'success');
-            } else {
-                showToast('User tidak ditemukan', 'error');
-            }
+            } catch (e) { showToast(e.message, 'error'); }
         }
 
-        function viewRAB(id) { generatePDF(id); }
+        function viewRAB(id) { const r = rabList.find(x => x.id === id); generatePDF(id); if (r) recordActivity('Preview PDF', 'Melihat preview PDF RAB ' + r.no + '.', 'rab', id); }
 
-        function saveAndPreviewPDF() {
-            const rab = saveRAB();
+        async function saveAndPreviewPDF() {
+            const rab = await saveRAB();
             if (rab) showPDFPreview(rab);
         }
 
@@ -3251,9 +3502,20 @@
         }
 
         function showPDFPreview(rab) {
+            if (!rab || !rab.id) {
+                showToast('Data RAB untuk preview tidak valid', 'error');
+                return;
+            }
+
+            // Simpan salinan data yang sedang dipreview. Jangan bergantung pada
+            // currentRABId karena variabel tersebut khusus untuk mode edit dan
+            // dapat menunjuk RAB lain (atau tetap tersisa dari sesi sebelumnya).
+            pdfPreviewRABId = rab.id;
+            pdfPreviewSnapshot = JSON.parse(JSON.stringify(rab));
+
             const content = document.getElementById('pdfPreviewContent');
             if (content) {
-                content.innerHTML = buildPDFHTML(rab);
+                content.innerHTML = buildPDFHTML(pdfPreviewSnapshot);
                 const modal = document.getElementById('pdfModal');
                 if (modal) modal.classList.add('active');
             }
@@ -3262,6 +3524,8 @@
         function closePDFModal() {
             const modal = document.getElementById('pdfModal');
             if (modal) modal.classList.remove('active');
+            pdfPreviewRABId = null;
+            pdfPreviewSnapshot = null;
         }
 
         function buildPDFHTML(rab) {
@@ -3277,7 +3541,7 @@
                 <tr>
                     <td style="text-align:center;">${i + 1}</td>
                     <td>${item.detail}</td>
-                    <td style="text-align:center;">${item.qty}</td>
+                    <td style="text-align:center;">${formatQty(item.qty)}</td>
                     <td style="text-align:center;">${item.uom}</td>
                     <td style="text-align:right;">${formatCurrency(item.price)}</td>
                     <td style="text-align:right;">${formatCurrency(item.qty * item.price)}</td>
@@ -3336,6 +3600,38 @@
                             </tr>
                         </table>
                     </div>
+                    <style>
+                        #pdfContent .pdf-signatures { margin-top: 18px; }
+                        #pdfContent .pdf-signatures-title {
+                            font-size: 1.3em;
+                            font-weight: 700;
+                            line-height: 1.3;
+                            margin-bottom: 10px;
+                            vertical-align: middle;
+                        }
+                        #pdfContent .pdf-signature-table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            table-layout: fixed;
+                            font-size: 1.3em;
+                        }
+                        #pdfContent .pdf-signature-table td {
+                            vertical-align: middle;
+                            padding: 8px 6px;
+                            line-height: 1.3;
+                            border: 1px solid #cbd5e1;
+                        }
+                        #pdfContent .pdf-signature-table .sig-label {
+                            width: 38%;
+                            font-weight: 600;
+                            background: #f1f5f9;
+                        }
+                        #pdfContent .pdf-signature-table .sig-name { width: 32%; }
+                        #pdfContent .pdf-signature-table .sig-space {
+                            width: 30%;
+                            background: #fafafa;
+                        }
+                    </style>
                     <div class="pdf-signatures">
                         <div class="pdf-signatures-title">Lembar Pengesahan</div>
                         <table class="pdf-signature-table">${approvalRows}</table>
@@ -3345,28 +3641,53 @@
         }
 
         function downloadPDF() {
-            const { jsPDF } = window.jspdf;
-            const rab = rabList.find(r => r.id === currentRABId) || rabList[rabList.length - 1];
-            if (!rab) { showToast('Tidak ada data RAB', 'error'); return; }
+            const { jsPDF } = window.jspdf || {};
+            if (!jsPDF) {
+                showToast('Library PDF belum termuat. Periksa koneksi internet lalu coba kembali.', 'error');
+                return;
+            }
 
+            // Gunakan snapshot yang sama dengan isi modal preview, bukan
+            // currentRABId atau elemen terakhir rabList. Dengan demikian PDF
+            // tidak akan tertukar ketika pengguna membuka PDF dari daftar RAB.
+            const rab = pdfPreviewSnapshot && pdfPreviewRABId === pdfPreviewSnapshot.id
+                ? JSON.parse(JSON.stringify(pdfPreviewSnapshot))
+                : null;
+            if (!rab) {
+                showToast('Preview RAB tidak ditemukan. Tutup preview lalu buka kembali PDF dari daftar RAB.', 'error');
+                return;
+            }
+
+            rab.items = Array.isArray(rab.items) ? rab.items : [];
+            rab.approvals = Array.isArray(rab.approvals) ? rab.approvals : [];
+            const compactOnePage = rab.items.length <= 12;
             const doc = new jsPDF('p', 'mm', 'a4');
             const pageWidth = doc.internal.pageSize.getWidth();
-            const margin = 14;
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = compactOnePage ? 10 : 14;
             const contentWidth = pageWidth - (margin * 2);
 
+            // Untuk maksimal 12 item, gunakan tata letak ringkas agar
+            // rincian, total, dan seluruh lembar pengesahan muat satu halaman.
             doc.setFillColor(15, 23, 42);
-            doc.rect(margin, 10, contentWidth, 16, 'F');
+            doc.rect(margin, compactOnePage ? 8 : 10, contentWidth, compactOnePage ? 13 : 16, 'F');
             doc.setTextColor(255, 255, 255);
-            doc.setFontSize(16);
+            doc.setFontSize(compactOnePage ? 13 : 16);
             doc.setFont(undefined, 'bold');
-            doc.text('Rencana Anggaran Biaya', pageWidth / 2, 21, { align: 'center' });
+            doc.text('Rencana Anggaran Biaya', pageWidth / 2, compactOnePage ? 17 : 21, { align: 'center' });
 
-            let infoY = 34;
-            const lineHeight = 5;
+            let infoY = compactOnePage ? 27 : 34;
+            // Tipografi perihal dibuat lebih kecil agar proporsional dan
+            // tetap berada di dalam kotak informasi pada hasil PDF.
+            const halFontSize = compactOnePage ? 8.5 : 9;
+            const lineHeight = compactOnePage ? 3.7 : 4.2;
             const halText = rab.hal || '-';
+            doc.setFontSize(halFontSize);
             const halLines = doc.splitTextToSize(halText, contentWidth - 16);
             const halHeight = halLines.length * lineHeight;
-            const boxHeight = halHeight + 22;
+            // Tambahan ruang bawah menjaga nomor RAB dan tanggal tidak
+            // menyentuh atau melewati batas kotak biru muda.
+            const boxHeight = halHeight + (compactOnePage ? 20.5 : 24);
             
             doc.setFillColor(241, 245, 249);
             doc.roundedRect(margin, infoY - 4, contentWidth, boxHeight, 2, 2, 'F');
@@ -3378,9 +3699,9 @@
             doc.setFont(undefined, 'bold');
             doc.text('HAL / PERIHAL', margin + 8, infoY);
             doc.setTextColor(30, 41, 59);
-            doc.setFontSize(10);
+            doc.setFontSize(halFontSize);
             doc.setFont(undefined, 'normal');
-            doc.text(halLines, margin + 8, infoY + 6);
+            doc.text(halLines, margin + 8, infoY + 6, { lineHeightFactor: 1.15 });
             
             const metaY = infoY + 6 + halHeight + 4;
             const midX = pageWidth / 2;
@@ -3403,10 +3724,10 @@
             doc.setFont(undefined, 'normal');
             doc.text(formatDate(rab.tanggal), midX, metaY + 5);
 
-            const tableStartY = infoY + boxHeight + 6;
+            const tableStartY = infoY + boxHeight + (compactOnePage ? 4 : 6);
 
             const tableData = rab.items.map((item, i) => [
-                i + 1, item.detail, item.qty, item.uom,
+                i + 1, item.detail, formatQty(item.qty), item.uom,
                 formatCurrency(item.price), formatCurrency(item.qty * item.price)
             ]);
 
@@ -3415,9 +3736,24 @@
                 head: [['No', 'Detail Item', 'Qty', 'UOM', 'Price', 'Sub Total']],
                 body: tableData,
                 theme: 'grid',
-                headStyles: { fillColor: [15, 23, 42], textColor: 255, fontSize: 9, fontStyle: 'bold', halign: 'center' },
-                bodyStyles: { fontSize: 9 },
-                columnStyles: {
+                headStyles: {
+                    fillColor: [15, 23, 42], textColor: 255,
+                    fontSize: compactOnePage ? 7 : 9,
+                    fontStyle: 'bold', halign: 'center',
+                    cellPadding: compactOnePage ? 1.2 : 5
+                },
+                bodyStyles: {
+                    fontSize: compactOnePage ? 7 : 9,
+                    cellPadding: compactOnePage ? 1.2 : 5
+                },
+                columnStyles: compactOnePage ? {
+                    0: { cellWidth: 10, halign: 'center' },
+                    1: { cellWidth: 'auto' },
+                    2: { cellWidth: 13, halign: 'center' },
+                    3: { cellWidth: 15, halign: 'center' },
+                    4: { cellWidth: 30, halign: 'right' },
+                    5: { cellWidth: 30, halign: 'right' }
+                } : {
                     0: { cellWidth: 12, halign: 'center' },
                     1: { cellWidth: 'auto' },
                     2: { cellWidth: 15, halign: 'center' },
@@ -3426,10 +3762,14 @@
                     5: { cellWidth: 35, halign: 'right' }
                 },
                 margin: { left: margin, right: margin },
-                styles: { lineColor: [203, 213, 225], lineWidth: 0.3 }
+                styles: {
+                    lineColor: [203, 213, 225],
+                    lineWidth: compactOnePage ? 0.2 : 0.3,
+                    cellPadding: compactOnePage ? 1.2 : 5
+                }
             });
 
-            const finalY = doc.lastAutoTable.finalY + 8;
+            const finalY = doc.lastAutoTable.finalY + (compactOnePage ? 5 : 8);
             const summaryWidth = 80;
             const summaryX = pageWidth - margin - summaryWidth;
 
@@ -3437,36 +3777,38 @@
             doc.setLineWidth(0.3);
 
             doc.setFillColor(241, 245, 249);
-            doc.rect(summaryX, finalY, summaryWidth, 8, 'FD');
-            doc.setFontSize(9);
+            const summaryRowHeight = compactOnePage ? 6 : 8;
+            const grandTotalHeight = compactOnePage ? 7 : 9;
+            doc.rect(summaryX, finalY, summaryWidth, summaryRowHeight, 'FD');
+            doc.setFontSize(compactOnePage ? 7.5 : 9);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(100, 116, 139);
-            doc.text('Total:', summaryX + 2, finalY + 5.5);
+            doc.text('Total:', summaryX + 2, finalY + (compactOnePage ? 4.2 : 5.5));
             doc.setTextColor(30, 41, 59);
-            doc.text(formatCurrency(rab.total), pageWidth - margin - 2, finalY + 5.5, { align: 'right' });
+            doc.text(formatCurrency(rab.total), pageWidth - margin - 2, finalY + (compactOnePage ? 4.2 : 5.5), { align: 'right' });
 
-            const ppnY = finalY + 8;
+            const ppnY = finalY + summaryRowHeight;
             doc.setFillColor(241, 245, 249);
-            doc.rect(summaryX, ppnY, summaryWidth, 8, 'FD');
-            doc.setFontSize(9);
+            doc.rect(summaryX, ppnY, summaryWidth, summaryRowHeight, 'FD');
+            doc.setFontSize(compactOnePage ? 7.5 : 9);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(100, 116, 139);
-            doc.text('PPN (Manual):', summaryX + 2, ppnY + 5.5);
+            doc.text('PPN (Manual):', summaryX + 2, ppnY + (compactOnePage ? 4.2 : 5.5));
             doc.setTextColor(30, 41, 59);
-            doc.text(formatCurrency(rab.ppn), pageWidth - margin - 2, ppnY + 5.5, { align: 'right' });
+            doc.text(formatCurrency(rab.ppn), pageWidth - margin - 2, ppnY + (compactOnePage ? 4.2 : 5.5), { align: 'right' });
 
-            const gtY = ppnY + 8;
+            const gtY = ppnY + summaryRowHeight;
             doc.setFillColor(15, 23, 42);
-            doc.rect(summaryX, gtY, summaryWidth, 9, 'FD');
-            doc.setFontSize(10);
+            doc.rect(summaryX, gtY, summaryWidth, grandTotalHeight, 'FD');
+            doc.setFontSize(compactOnePage ? 8 : 10);
             doc.setFont(undefined, 'bold');
             doc.setTextColor(255, 255, 255);
-            doc.text('Grand Total:', summaryX + 2, gtY + 6);
-            doc.text(formatCurrency(rab.grandTotal), pageWidth - margin - 2, gtY + 6, { align: 'right' });
+            doc.text('Grand Total:', summaryX + 2, gtY + (compactOnePage ? 5 : 6));
+            doc.text(formatCurrency(rab.grandTotal), pageWidth - margin - 2, gtY + (compactOnePage ? 5 : 6), { align: 'right' });
 
-            const sigTitleY = gtY + 18;
+            const sigTitleY = gtY + (compactOnePage ? 10 : 18);
             doc.setTextColor(30, 41, 59);
-            doc.setFontSize(12);
+            doc.setFontSize((compactOnePage ? 10 : 12) * 1.3);
             doc.setFont(undefined, 'bold');
             doc.text('Lembar Pengesahan', margin, sigTitleY);
             doc.setDrawColor(99, 102, 241);
@@ -3475,40 +3817,65 @@
 
             doc.setFontSize(9);
             doc.setFont(undefined, 'normal');
-            let sigY = sigTitleY + 8;
+            let sigY = sigTitleY + (compactOnePage ? 6 : 8);
 
             const colWidths = [contentWidth * 0.38, contentWidth * 0.32, contentWidth * 0.30];
             const colX = [margin, margin + colWidths[0], margin + colWidths[0] + colWidths[1]];
             const rowHeight = 12;
 
             rab.approvals.forEach(app => {
-                if (sigY + rowHeight > 280) { doc.addPage(); sigY = 20; }
+                const approvalFontSize = (compactOnePage ? 6.2 : 8) * 1.3;
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(30, 41, 59);
+                doc.setFontSize(approvalFontSize);
+                const posText = app.position || '-';
+                const posLines = doc.splitTextToSize(posText, colWidths[0] - 4);
+                const nameText = app.name || '-';
+                doc.setFont(undefined, 'normal');
+                doc.setFontSize(approvalFontSize);
+                const nameLines = doc.splitTextToSize(nameText, colWidths[1] - 4);
+
+                // Tinggi setiap baris pengesahan ditambah sekitar 50%
+                // untuk menyediakan ruang tanda tangan manual yang lebih luas.
+                const baseRowHeight = compactOnePage
+                    ? Math.max(7, Math.max(posLines.length, nameLines.length) * 3 + 2.5)
+                    : rowHeight;
+                const actualRowHeight = baseRowHeight * 1.5;
+
+                if (!compactOnePage && sigY + actualRowHeight > 280) {
+                    doc.addPage();
+                    sigY = 20;
+                }
 
                 doc.setDrawColor(203, 213, 225);
                 doc.setLineWidth(0.3);
                 doc.setFillColor(241, 245, 249);
-                doc.rect(colX[0], sigY, colWidths[0], rowHeight, 'FD');
+                doc.rect(colX[0], sigY, colWidths[0], actualRowHeight, 'FD');
                 doc.setFillColor(255, 255, 255);
-                doc.rect(colX[1], sigY, colWidths[1], rowHeight, 'FD');
+                doc.rect(colX[1], sigY, colWidths[1], actualRowHeight, 'FD');
                 doc.setFillColor(250, 250, 250);
-                doc.rect(colX[2], sigY, colWidths[2], rowHeight, 'FD');
+                doc.rect(colX[2], sigY, colWidths[2], actualRowHeight, 'FD');
+
+                // Pusatkan teks secara vertikal di setiap sel (termasuk teks multi-baris).
+                const lineHeightMm = approvalFontSize * 0.352778 * 1.15;
+                const verticalTextY = (lines) =>
+                    sigY + Math.max(0, (actualRowHeight - (lines.length * lineHeightMm)) / 2)
+                    + (approvalFontSize * 0.352778 * 0.85);
 
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(30, 41, 59);
-                doc.setFontSize(8);
-                const posText = app.position || '-';
-                const posLines = doc.splitTextToSize(posText, colWidths[0] - 4);
-                doc.text(posLines, colX[0] + 2, sigY + 4);
+                doc.setFontSize(approvalFontSize);
+                doc.text(posLines, colX[0] + 2, verticalTextY(posLines));
 
                 doc.setFont(undefined, 'normal');
-                const nameText = app.name || '-';
-                const nameLines = doc.splitTextToSize(nameText, colWidths[1] - 4);
-                doc.text(nameLines, colX[1] + 2, sigY + 4);
+                doc.setFontSize(approvalFontSize);
+                doc.text(nameLines, colX[1] + 2, verticalTextY(nameLines));
 
-                sigY += rowHeight;
+                sigY += actualRowHeight;
             });
 
             doc.save(`RAB_${rab.no.replace(/\//g, '-')}.pdf`);
+            recordActivity('Download PDF', 'Mengunduh PDF RAB ' + rab.no + '.', 'rab', rab.id);
             showToast('PDF berhasil diunduh!', 'success');
         }
 
@@ -3518,18 +3885,44 @@
                 return;
             }
 
-            let csv = 'No RAB,Perihal,Tanggal,Total,PPN,Grand Total,Status,Dibuat Oleh\n';
-            filteredReportList.forEach(rab => {
-                csv += `"${rab.no}","${rab.hal}","${rab.tanggal}",${rab.total},${rab.ppn},${rab.grandTotal},"${rab.status}","${rab.createdBy}"\n`;
-            });
+            // Bungkus seluruh nilai dengan tanda kutip agar koma, tanda kutip,
+            // atau karakter khusus di dalam Perihal tidak menggeser kolom.
+            const csvEscape = value =>
+                `"${String(value ?? '').replace(/"/g, '""')}"`;
 
-            const blob = new Blob([csv], { type: 'text/csv' });
+            const headers = [
+                'No RAB', 'Perihal', 'Tanggal', 'Diinput Oleh',
+                'Total', 'PPN', 'Grand Total', 'Status'
+            ];
+
+            const rows = filteredReportList.map(rab => [
+                rab.no,
+                rab.hal,
+                rab.tanggal,
+                rab.createdBy || 'Tidak diketahui',
+                Number(rab.total) || 0,
+                Number(rab.ppn) || 0,
+                Number(rab.grandTotal) || 0,
+                rab.status || 'done'
+            ]);
+
+            // Gunakan CRLF sebagai pemisah baris dan BOM UTF-8 agar
+            // Excel/LibreOffice membaca baris serta karakter Indonesia dengan benar.
+            const csv = '\uFEFF' + [headers, ...rows]
+                .map(row => row.map(csvEscape).join(','))
+                .join('\r\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
             a.download = `Laporan_RAB_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
             a.click();
-            URL.revokeObjectURL(url);
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            recordActivity('Export Laporan', 'Mengekspor laporan RAB ke CSV.', 'report', 'csv');
             showToast('CSV berhasil diexport!', 'success');
         }
 
@@ -3564,24 +3957,27 @@
             renderPositions();
         }
 
-        function saveSettings() {
+        async function saveSettings() {
             positions = positions.map((pos, i) => ({
-                position: document.getElementById(`pos_${i}`).value,
-                name: document.getElementById(`posName_${i}`).value
-            })).filter(p => p.position.trim() !== '');
+                position: document.getElementById(`pos_${i}`)?.value.trim() || '',
+                name: document.getElementById(`posName_${i}`)?.value.trim() || ''
+            })).filter(p => p.position !== '');
 
-            saveData();
-            renderApprovalList();
-            showToast('Pengaturan berhasil disimpan!', 'success');
-        }
-
-        function resetPositionsToDefault() {
-            if (confirm('Yakin ingin mereset daftar jabatan ke default?')) {
-                positions = [...defaultPositions];
-                saveData();
+            if (await saveData()) {
+                // Baca kembali nilai kanonis dari server agar Pengaturan dan Buat RAB
+                // selalu menggunakan sumber data yang sama.
+                await refreshApprovalPositions(false);
                 renderPositions();
                 renderApprovalList();
-                showToast('Daftar jabatan berhasil direset ke default!', 'success');
+                await recordActivity('Pengaturan', 'Menyimpan pengaturan daftar jabatan dan pengesahan.', 'settings', 'positions');
+                showToast('Pengaturan berhasil disimpan dan daftar pengesahan diperbarui!', 'success');
+            }
+        }
+
+        async function resetPositionsToDefault() {
+            if (confirm('Yakin ingin mereset daftar jabatan ke default?')) {
+                positions = [...defaultPositions];
+                if (await saveData()) { renderPositions(); renderApprovalList(); showToast('Daftar jabatan berhasil direset ke default!', 'success'); }
             }
         }
 
@@ -3594,15 +3990,16 @@
             a.download = `RAB_Backup_${new Date().toISOString().split('T')[0]}.json`;
             a.click();
             URL.revokeObjectURL(url);
+            recordActivity('Backup Data', 'Mengunduh backup seluruh data RAB dalam format JSON.', 'system', 'backup');
             showToast('Data berhasil diexport!', 'success');
         }
 
-        function importData(event) {
+        async function importData(event) {
             const file = event.target.files[0];
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = async function(e) {
                 try {
                     const data = JSON.parse(e.target.result);
                     if (data.rabList) { rabList = Array.isArray(data.rabList) ? data.rabList : []; }
@@ -3616,7 +4013,7 @@
                     if (data.loginLogs) {
                         loginLogs = Array.isArray(data.loginLogs) ? data.loginLogs : [];
                     }
-                    saveData();
+                    if (!(await saveData())) return;
                     renderPositions(); 
                     renderApprovalList();
                     if (currentUser.role === 'administrator') {
@@ -3624,6 +4021,7 @@
                         renderLoginLogs();
                     }
                     updateDashboard();
+                    await recordActivity('Import Data', 'Mengimpor data dari file backup JSON.', 'system', 'import');
                     showToast('Data berhasil diimport!', 'success');
                 } catch (err) { showToast('File tidak valid!', 'error'); }
             };
@@ -3631,16 +4029,17 @@
             event.target.value = '';
         }
 
-        function clearAllData() {
+        async function clearAllData() {
             if (confirm('Yakin ingin menghapus SEMUA data? Tindakan ini tidak dapat dibatalkan!')) {
                 if (confirm('Konfirmasi sekali lagi: Hapus semua data RAB?')) {
                     rabList = [];
                     currentRABId = null;
-                    saveData();
+                    if (!(await saveData())) return;
                     updateDashboard();
                     currentPage = 1;
                     renderRABList();
                     resetRABForm();
+                    await recordActivity('Hapus Semua Data', 'Menghapus seluruh data RAB melalui menu Pengaturan.', 'rab', 'all');
                     showToast('Semua data telah dihapus', 'info');
                 }
             }
@@ -3649,6 +4048,57 @@
         function formatCurrency(num) {
             if (!num || isNaN(num)) return 'Rp 0';
             return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        // Tampilkan QTY tanpa pemisah ribuan atau nol desimal yang tidak diperlukan.
+        // Contoh: 1.000 menjadi 1, 1.500 menjadi 1.5, dan 2 tetap 2.
+        function formatQty(value) {
+            const number = Number(value);
+            if (!Number.isFinite(number)) return String(value ?? '');
+            return String(Number(number.toFixed(6)));
+        }
+
+        // Login timestamps are generated/stored by the server in UTC. Convert them
+        // to the browser computer's local timezone for the Log Login screen/export.
+        // Explicit Z or timezone offsets are respected; timezone-less server values
+        // are treated as UTC (not as the browser's local time).
+        function parseLoginTimestamp(value) {
+            if (value === null || value === undefined || value === '') return null;
+            if (typeof value === 'number' || (typeof value === 'string' && /^\d{10,13}$/.test(value.trim()))) {
+                let numeric = Number(value);
+                if (String(Math.trunc(numeric)).length === 10) numeric *= 1000;
+                const numericDate = new Date(numeric);
+                return Number.isNaN(numericDate.getTime()) ? null : numericDate;
+            }
+            let normalized = String(value).trim();
+            if (!normalized) return null;
+            // SQL datetime or ISO datetime without Z/offset: server stores UTC.
+            if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(normalized) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(normalized)) {
+                normalized = normalized.replace(' ', 'T') + 'Z';
+            }
+            const parsed = new Date(normalized);
+            return Number.isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        function formatLoginDate(value) {
+            const d = parseLoginTimestamp(value);
+            if (!d) return '-';
+            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function formatLoginTime(value) {
+            const d = parseLoginTimestamp(value);
+            if (!d) return '-';
+            return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+
+        function formatLoginDateTime(value) {
+            const d = parseLoginTimestamp(value);
+            if (!d) return '-';
+            return d.toLocaleString('id-ID', {
+                day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', hour12: false
+            });
         }
 
         function formatDate(dateStr) {
@@ -3694,3 +4144,13 @@
     </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
